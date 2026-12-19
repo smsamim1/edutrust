@@ -1,4 +1,6 @@
-import React, { useState, useEffect } from 'react';
+import React, { useState, useEffect, useRef } from 'react';
+import { languages, translations } from './translations';
+
 import {
   GraduationCap,
   Globe,
@@ -7,6 +9,7 @@ import {
   Stethoscope,
   Microscope,
   ArrowRight,
+  ArrowUpRight,
   CheckCircle2,
   Phone,
   Mail,
@@ -18,42 +21,27 @@ import {
   Plane,
   Users,
   Send,
-  ShieldCheck,
   Clock,
-  Sparkles,
-  Calendar
+  Languages,
+  MessageCircle,
+  ClipboardCheck,
+  ShieldCheck,
+  Cpu,
+  Zap,
+  Shield,
+  Database
 } from 'lucide-react';
 
-// Square EduTrust Brand Logo (White & Royal Blue)
+// Square EduTrust Official Image Logo (Mobile compact + Desktop large)
 const EduTrustLogo = ({ light = false }) => (
-  <div className="flex items-center gap-3 select-none">
-    <div className="w-10 h-10 rounded-xl bg-[#1D4ED8] flex items-center justify-center shadow-xs">
-      <svg viewBox="0 0 36 36" className="w-6 h-6" fill="none">
-        <path
-          d="M18 6L4 13L18 20L32 13L18 6Z"
-          stroke="#FFFFFF"
-          strokeWidth="2.3"
-          strokeLinecap="round"
-          strokeLinejoin="round"
-        />
-        <path
-          d="M9 16V24.5C9 26.5 13 29 18 29C23 29 27 26.5 27 24.5V16"
-          stroke="#FFFFFF"
-          strokeWidth="2.3"
-          strokeLinecap="round"
-          strokeLinejoin="round"
-        />
-        <path d="M31 14V22" stroke="#93C5FD" strokeWidth="2.3" strokeLinecap="round" />
-      </svg>
-    </div>
-    <div className="leading-tight text-left">
-      <div className={`font-extrabold tracking-wide text-base sm:text-lg ${light ? 'text-white' : 'text-[#0B1F3A]'}`}>
-        SQUARE <span className={light ? 'text-blue-400' : 'text-[#1D4ED8]'}>EDUTRUST</span>
-      </div>
-      <div className={`text-[10px] tracking-[0.16em] uppercase font-semibold ${light ? 'text-blue-200/80' : 'text-slate-500'}`}>
-        Global Study Pathways
-      </div>
-    </div>
+  <div className="h-10 sm:h-12 w-36 sm:w-56 overflow-hidden flex items-center justify-center select-none shrink-0">
+    <img
+      src="/logos/square-edutrust.png"
+      alt="SQUARE EDUTRUST"
+      className={`w-full h-full object-contain scale-[4.2] sm:scale-[4.5] origin-center ${
+        light ? 'brightness-0 invert' : ''
+      }`}
+    />
   </div>
 );
 
@@ -61,16 +49,23 @@ export default function App() {
   const [activePage, setActivePage] = useState('home');
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
   const [hoveredDestination, setHoveredDestination] = useState(null);
+  const [activeStep, setActiveStep] = useState(0);
   const [programFilter, setProgramFilter] = useState('all');
   const [openFaq, setOpenFaq] = useState(0);
+  const [selectedProgram, setSelectedProgram] = useState(null);
+  const [lang, setLang] = useState('en');
+  const [langMenuOpen, setLangMenuOpen] = useState(false);
+  const t = translations[lang] || translations.en;
+  const currentLangObj = languages.find((l) => l.code === lang) || languages[0];
 
-  // Contact Form State
+  // Contact / Free Counselling Form State
   const [formData, setFormData] = useState({
     fullName: '',
     email: '',
-    whatsapp: '',
-    currentQualification: 'HSC / A-Levels (Science)',
-    targetProgram: 'MBBS (English Medium)',
+    countryCode: '+880',
+    phone: '',
+    targetProgram: 'AI, Robotics & Smart Engineering',
+    preferredCity: 'Shenzhen / Beijing / Shanghai',
     message: ''
   });
   const [formSubmitted, setFormSubmitted] = useState(false);
@@ -82,95 +77,156 @@ export default function App() {
   };
 
   useEffect(() => {
-    document.title = 'Square EduTrust | Study Medicine & Health Sciences Abroad';
+    document.title = 'Square EduTrust | Study in China & Global Academic Pathways';
   }, []);
 
-  // IDP-style Destination Cards with High-Resolution Visuals
+  // Auto-cycle step indicator every 3 seconds when on Home page
+  useEffect(() => {
+    if (activePage !== 'home') return;
+    const timer = setInterval(() => {
+      setActiveStep((prev) => (prev + 1) % 5);
+    }, 3000);
+    return () => clearInterval(timer);
+  }, [activePage]);
+
+  // 4 Top China Cities + 1 "And Many More" card = 5 compact cards in ONE row
   const destinations = [
     {
-      id: 'china',
-      name: 'China',
-      tagline: 'China: Hub of Medical & MedTech Innovation',
-      desc: 'Study English-medium MBBS, BDS, and Biomedical Engineering at MOE-listed universities with Class-A teaching hospitals.',
-      image: 'https://images.unsplash.com/photo-1547981609-4b6bfe67ca0b?auto=format&fit=crop&w=800&q=80'
+      id: 'beijing',
+      name: 'Beijing',
+      tagline: 'Beijing: Academic Capital',
+      desc: 'Top-ranked medical, AI, engineering, and Chinese language universities.',
+      image: '/images/beijing.jpg'
     },
     {
-      id: 'malaysia',
-      name: 'Malaysia',
-      tagline: 'Malaysia: Global Twinning & Clinical Degrees',
-      desc: 'Internationally accredited medical, pharmacy, and public health campuses with seamless credit transfer pathways.',
-      image: 'https://images.unsplash.com/photo-1596422846543-75c6fc197f07?auto=format&fit=crop&w=800&q=80'
+      id: 'shanghai',
+      name: 'Shanghai',
+      tagline: 'Shanghai: Global Research Hub',
+      desc: 'Modern campuses for MBBS, biotech, finance, and computer science.',
+      image: '/images/shanghai.jpg'
     },
     {
-      id: 'uk',
-      name: 'United Kingdom',
-      tagline: 'United Kingdom: World-Class Research & NHS Exposure',
-      desc: 'Postgraduate Master’s (MSc/MPH), clinical fellowships, and biomedical research in globally ranked UK institutions.',
-      image: 'https://images.unsplash.com/photo-1513635269975-59663e0ac1ad?auto=format&fit=crop&w=800&q=80'
+      id: 'guangzhou',
+      name: 'Guangzhou',
+      tagline: 'Guangzhou: Clinical Hub',
+      desc: 'Leading medical universities and major teaching hospitals in South China.',
+      image: '/images/guangzhou.jpg'
     },
     {
-      id: 'europe',
-      name: 'Europe',
-      tagline: 'Europe: Affordable & Accredited Medical Campuses',
-      desc: 'EU-recognized medical and biotechnology programs offering modern simulation labs and global mobility.',
-      image: 'https://images.unsplash.com/photo-1467269204594-9661b134dd2b?auto=format&fit=crop&w=800&q=80'
+      id: 'shenzhen',
+      name: 'Shenzhen',
+      tagline: 'Shenzhen: Tech & Innovation',
+      desc: 'Global headquarters city for AI, Robotics, MedTech, and language courses.',
+      image: '/images/shenzhen.jpg'
     }
   ];
 
+  // Future-demand Medical + Tech + Language courses
+  // 8 Curated High-Demand Programs in China (Easy wording for students)
   const programsList = [
     {
-      category: 'undergraduate',
-      code: 'MBBS',
-      title: 'Bachelor of Medicine & Surgery (MBBS)',
+      category: 'language',
+      code: 'Language',
+      badge: 'Most Popular',
+      title: 'Chinese Language Program',
+      duration: '6 Months or 1 Year',
+      intake: 'March / September',
+      level: 'Non-Degree / Foundation',
+      medium: 'Chinese (Beginner Friendly)',
+      image: '/images/program-language.jpg',
+      summary: 'Learn to speak, read, and write Mandarin easily. Great first step before starting a degree or getting a scholarship in China.',
+      whyStudy: 'Opens doors to scholarships, part-time opportunities, and top Chinese universities.'
+    },
+    {
+      category: 'tech',
+      code: 'Trending Tech',
+      badge: 'High Demand',
+      title: 'AI, Robotics & Automation',
+      duration: '4 Years (B.Sc.) / 2–3 Years (M.Sc.)',
+      intake: 'September',
+      level: 'Bachelor’s & Master’s',
+      medium: 'English',
+      image: '/images/program-ai.jpg',
+      summary: 'Learn how smart machines, robots, and AI apps work. China is a global leader in robotics and smart factories.',
+      whyStudy: 'High-salary global careers in tech companies, automation, and AI research.'
+    },
+    {
+      category: 'medical',
+      code: 'Medical',
+      badge: 'Classic Choice',
+      title: 'MBBS (Medicine & Surgery)',
       duration: '5 + 1 Years',
       intake: 'September / March',
-      image: 'https://images.unsplash.com/photo-1579684385127-1ef15d508118?auto=format&fit=crop&w=700&q=80',
-      summary: 'English-medium clinical degree at WHO-listed universities with affiliated teaching hospitals.'
+      level: 'Bachelor’s',
+      medium: 'English',
+      image: '/images/program-mbbs.jpg',
+      summary: 'Study medicine at WHO-listed universities with real hospital training at affordable tuition fees.',
+      whyStudy: 'Internationally recognized degree for students who want to become doctors worldwide.'
     },
     {
-      category: 'undergraduate',
-      code: 'BDS & Nursing',
-      title: 'Dental Surgery (BDS) & Nursing Science',
-      duration: '4 – 5 Years',
+      category: 'tech',
+      code: 'Future Tech',
+      badge: 'Fast Growing',
+      title: 'EV & New Energy Engineering',
+      duration: '4 Years (B.Sc.) / 2–3 Years (M.Sc.)',
       intake: 'September',
-      image: 'https://images.unsplash.com/photo-1606811841689-23dfddce3e95?auto=format&fit=crop&w=700&q=80',
-      summary: 'Modern digital dentistry and clinical nursing programs with hands-on simulation training.'
+      level: 'Bachelor’s & Master’s',
+      medium: 'English',
+      image: '/images/program-ev.jpg',
+      summary: 'Learn about electric cars, modern batteries, and solar power. A booming field with huge future job demand.',
+      whyStudy: 'China leads the world in electric vehicles (EV) and green energy technology.'
     },
     {
-      category: 'biotech',
-      code: 'Biomedical',
+      category: 'tech',
+      code: 'Future Tech',
+      badge: 'Top Salary',
+      title: 'Chip Design & Semiconductors',
+      duration: '4 Years (B.Sc.) / 2–3 Years (M.Sc.)',
+      intake: 'September',
+      level: 'Bachelor’s & Master’s',
+      medium: 'English',
+      image: '/images/program-chip.jpg',
+      summary: 'Learn how computer chips and electronic hardware are designed and built for phones, cars, and AI.',
+      whyStudy: 'Shortage of skilled engineers worldwide makes this one of the highest-paying fields.'
+    },
+    {
+      category: 'tech',
+      code: 'Tech & IT',
+      badge: 'Global Demand',
+      title: 'Data Science & Cybersecurity',
+      duration: '4 Years (B.Sc.) / 2 Years (M.Sc.)',
+      intake: 'September / March',
+      level: 'Bachelor’s & Master’s',
+      medium: 'English',
+      image: '/images/program-data.jpg',
+      summary: 'Learn to analyze big data, build cloud systems, and protect websites and banks from cyber attacks.',
+      whyStudy: 'Easy to work remotely or internationally in almost any industry.'
+    },
+    {
+      category: 'medical',
+      code: 'MedTech',
+      badge: 'Trending',
       title: 'Biomedical Engineering & Medical AI',
       duration: '4 Years (B.Sc.) / 2–3 Years (M.Sc.)',
       intake: 'September',
-      image: 'https://images.unsplash.com/photo-1581093458791-9f3c3900df4b?auto=format&fit=crop&w=700&q=80',
-      summary: 'Learn medical robotics, diagnostic imaging, and healthcare AI in leading tech campuses.'
+      level: 'Bachelor’s & Master’s',
+      medium: 'English',
+      image: '/images/program-biomed.jpg',
+      summary: 'Combine healthcare and technology. Learn to build medical machines, scanning tools, and smart health software.',
+      whyStudy: 'Perfect for students who love both medicine and modern technology.'
     },
     {
-      category: 'postgraduate',
-      code: 'MD / MS / PhD',
-      title: 'Clinical Master’s & Doctoral Fellowships',
-      duration: '3 Years',
-      intake: 'September',
-      image: 'https://images.unsplash.com/photo-1551076805-e1869033e561?auto=format&fit=crop&w=700&q=80',
-      summary: 'Specialized postgraduate training in Cardiology, Oncology, Orthopedics & Neurology.'
-    },
-    {
-      category: 'postgraduate',
-      code: 'MPH & Pharm',
-      title: 'Master of Public Health & Pharmacy',
-      duration: '2 Years',
+      category: 'business',
+      code: 'Business',
+      badge: 'Global Career',
+      title: 'International Business & E-Commerce',
+      duration: '4 Years (BBA) / 2 Years (MBA)',
       intake: 'September / March',
-      image: 'https://images.unsplash.com/photo-1587854692152-cbe660dbde88?auto=format&fit=crop&w=700&q=80',
-      summary: 'Global health leadership and pharmaceutical R&D tracks with merit scholarships.'
-    },
-    {
-      category: 'biotech',
-      code: 'Observership',
-      title: 'Short-Term Hospital Clinical Exchange',
-      duration: '4 – 8 Weeks',
-      intake: 'Quarterly',
-      image: 'https://images.unsplash.com/photo-1519494026892-80bbd2d6fd0d?auto=format&fit=crop&w=700&q=80',
-      summary: 'Departmental hospital rotations and international medical workshops for students.'
+      level: 'Bachelor’s & Master’s',
+      medium: 'English',
+      image: '/images/program-business.jpg',
+      summary: 'Learn global trade, supply chain, and cross-border online business in the world’s largest manufacturing hub.',
+      whyStudy: 'Great for future entrepreneurs, exporters, and international managers.'
     }
   ];
 
@@ -179,23 +235,120 @@ export default function App() {
       ? programsList
       : programsList.filter((item) => item.category === programFilter);
 
+  const admissionSteps = [
+    {
+      step: '01',
+      icon: MessageCircle,
+      title: 'Free Counselling',
+      desc: 'Discuss your career goal, budget, and preferred city in China with our advisor.'
+    },
+    {
+      step: '02',
+      icon: ClipboardCheck,
+      title: 'Choose Program & City',
+      desc: 'Shortlist the right AI, Engineering, MBBS, or Chinese Language program.'
+    },
+    {
+      step: '03',
+      icon: FileCheck,
+      title: 'Apply & Get Offer',
+      desc: 'Submit your documents to receive your Admission Notice and JW202 form.'
+    },
+    {
+      step: '04',
+      icon: ShieldCheck,
+      title: 'Visa & Briefing',
+      desc: 'Complete your student visa checklist with our step-by-step pre-departure guide.'
+    },
+    {
+      step: '05',
+      icon: Plane,
+      title: 'Fly & Start Campus Life',
+      desc: 'Arrive in China with guidance for airport pickup, hostel check-in, and registration.'
+    }
+  ];
+
+  const helpCards = [
+    {
+      icon: Languages,
+      title: 'Chinese Language Programs',
+      desc: '6-month & 1-year Mandarin courses to pass HSK and prepare for degree study.',
+      tag: 'Popular'
+    },
+    {
+      icon: Cpu,
+      title: 'AI, Robotics & Automation',
+      desc: 'Future-ready degrees in machine learning, smart manufacturing, and robotics.',
+      tag: 'High Demand'
+    },
+    {
+      icon: Stethoscope,
+      title: 'MBBS & Clinical Medicine',
+      desc: 'English-medium MBBS and BDS at WHO-listed universities with hospital training.',
+      tag: 'Medical'
+    },
+    {
+      icon: Zap,
+      title: 'New Energy & EV Tech',
+      desc: 'Learn electric vehicles, battery engineering, and green energy in China.',
+      tag: 'Future Career'
+    },
+    {
+      icon: Database,
+      title: 'Data Science & Software',
+      desc: 'Big data, cloud computing, and AI-driven software engineering degrees.',
+      tag: 'Top Tech'
+    },
+    {
+      icon: Shield,
+      title: 'Semiconductors & Cyber',
+      desc: 'Microelectronics, chip design, and cybersecurity with strong global demand.',
+      tag: 'Emerging'
+    },
+    {
+      icon: Award,
+      title: 'Scholarships & Fee Waivers',
+      desc: 'Step-by-step guidance to apply for merit scholarships and tuition waivers.',
+      tag: 'Funding'
+    },
+    {
+      icon: FileCheck,
+      title: 'JW202, Visa & Arrival',
+      desc: 'Document checking, visa filing, airport pickup, and dormitory setup support.',
+      tag: 'Full Support'
+    }
+  ];
+
   const faqs = [
     {
-      q: 'How is Square EduTrust different from regular student agencies?',
-      a: 'Square EduTrust is Division 05 of Square MedTech—founded by clinical doctors and biomedical engineers. Students get verified university admissions plus hospital observership and research mentorship.'
+      q: 'Can I go to China just for a Chinese Language Program?',
+      a: 'Yes! Many students start with a 6-month or 1-year Chinese Language Program. It helps you learn Mandarin quickly, pass HSK exams, and then apply for degree scholarships if you want to continue.'
+    },
+    {
+      q: 'Can I study future-demand tech courses like AI, Robotics, or EV Engineering in English?',
+      a: 'Yes. Many top Chinese universities offer English-medium Bachelor’s and Master’s degrees in Artificial Intelligence, Robotics, Data Science, New Energy, and Microelectronics.'
     },
     {
       q: 'Are the partner medical universities recognized internationally?',
-      a: 'Yes. We exclusively work with Ministry of Education (MOE) approved and WHO/WDOMS-listed universities so graduates qualify for BMDC, USMLE, PLAB, and AMC exams.'
+      a: 'Yes. We exclusively work with Ministry of Education (MOE) approved and WHO/WDOMS-listed universities so graduates can prepare for licensing exams in their home countries and abroad.'
     },
     {
-      q: 'Do I need to know Chinese before applying?',
-      a: 'No. All recommended MBBS and Master’s tracks are taught 100% in English. Conversational medical Mandarin is taught during your course for hospital rotations.'
+      q: 'Are scholarships available for international students?',
+      a: 'Yes. Based on your academic results, we guide you to apply for university tuition waivers, provincial scholarships, and government scholarship opportunities.'
     },
     {
-      q: 'Are scholarships available for deserving students?',
-      a: 'Yes. Based on SSC/HSC or Bachelor CGPA, we guide students for Chinese Government Scholarships (CSC), Provincial Awards, and University Tuition Waivers.'
+      q: 'Is the initial counselling really free?',
+      a: 'Yes, talking to our advisors for program selection, city guidance, and eligibility checks is completely free.'
     }
+  ];
+
+  const officialWebsites = [
+    { label: 'www.greatsquaremed.com', url: 'https://www.greatsquaremed.com', current: false },
+    { label: 'www.squaremedtech.com', url: 'https://www.squaremedtech.com', current: false },
+    { label: 'www.squaremedtrust.com', url: 'https://www.squaremedtrust.com', current: false },
+    { label: 'www.squareadvisory.org', url: 'https://www.squareadvisory.org', current: false },
+    { label: 'www.jnlsmt.org', url: 'https://www.jnlsmt.org', current: false },
+    { label: 'www.squareedutrust.com', url: 'https://www.squareedutrust.com', current: true }
   ];
 
   const handleFormSubmit = (e) => {
@@ -204,25 +357,29 @@ export default function App() {
   };
 
   return (
-    <div className="min-h-screen flex flex-col bg-white text-slate-900 selection:bg-[#1D4ED8] selection:text-white">
-      {/* Clean White Top Navbar (IDP Style Clean Spacing + Square EduTrust Brand) */}
+    <div className="min-h-screen flex flex-col bg-white text-slate-900 selection:bg-[#1D4ED8] selection:text-white overflow-x-hidden">
+      {/* Clean White Top Navbar */}
       <header className="sticky top-0 z-50 bg-white/95 backdrop-blur-md border-b border-slate-100">
         <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 h-20 flex items-center justify-between">
-          <button onClick={() => navigateTo('home')} className="focus:outline-none cursor-pointer">
+          <button
+            onClick={() => navigateTo('home')}
+            className="focus:outline-none cursor-pointer"
+          >
             <EduTrustLogo />
           </button>
 
-          {/* Clean 3-Page Tabs with Active Royal Blue Bottom Indicator (Inspired by IDP) */}
+          {/* 4-Page Navigation Tabs */}
           <nav className="hidden md:flex items-center gap-8 h-full">
             {[
               { id: 'home', label: 'Home' },
-              { id: 'about', label: 'Programs & About' },
-              { id: 'contact', label: 'Contact & Advisory' }
+              { id: 'programs', label: 'Programs' },
+              { id: 'about', label: 'About Us' },
+              { id: 'contact', label: 'Contact' }
             ].map((item) => (
               <button
                 key={item.id}
                 onClick={() => navigateTo(item.id)}
-                className={`relative h-full inline-flex items-center text-sm font-semibold transition cursor-pointer ${
+                className={`relative h-full inline-flex items-center text-sm font-semibold transition cursor-pointer focus:outline-none focus-visible:outline-none ${
                   activePage === item.id
                     ? 'text-[#1D4ED8]'
                     : 'text-slate-700 hover:text-[#1D4ED8]'
@@ -236,24 +393,93 @@ export default function App() {
             ))}
           </nav>
 
-          {/* Right Pill CTA */}
-          <div className="hidden md:flex items-center gap-4">
+          {/* Right Pill CTA + Language Switcher */}
+          <div className="hidden md:flex items-center gap-3">
+            {/* Language Dropdown */}
+            <div className="relative">
+              <button
+                type="button"
+                onClick={() => setLangMenuOpen(!langMenuOpen)}
+                className="inline-flex items-center gap-1.5 px-3 py-2 rounded-full border border-slate-200 bg-white hover:bg-slate-50 text-xs font-bold text-slate-700 transition cursor-pointer"
+              >
+                <Globe className="w-3.5 h-3.5 text-[#1D4ED8]" />
+                <span>{currentLangObj.label}</span>
+                <ChevronDown className="w-3.5 h-3.5 text-slate-400" />
+              </button>
+
+              {langMenuOpen && (
+                <div className="absolute right-0 mt-2 w-36 bg-white rounded-xl shadow-lg border border-slate-200 py-1.5 z-50">
+                  {languages.map((l) => (
+                    <button
+                      key={l.code}
+                      type="button"
+                      onClick={() => {
+                        setLang(l.code);
+                        setLangMenuOpen(false);
+                      }}
+                      className={`w-full text-left px-3.5 py-2 text-xs font-semibold flex items-center justify-between hover:bg-blue-50 transition cursor-pointer ${
+                        lang === l.code ? 'text-[#1D4ED8] bg-blue-50/50' : 'text-slate-700'
+                      }`}
+                    >
+                      <span>{l.name}</span>
+                      <span className="text-[10px] text-slate-400 uppercase">{l.code}</span>
+                    </button>
+                  ))}
+                </div>
+              )}
+            </div>
+
             <button
               onClick={() => navigateTo('contact')}
-              className="bg-[#1D4ED8] hover:bg-[#1E40AF] text-white text-sm font-semibold px-6 py-2.5 rounded-full shadow-xs transition cursor-pointer"
+              className="bg-[#1D4ED8] hover:bg-[#1E40AF] text-white text-sm font-semibold px-6 py-2.5 rounded-full shadow-xs transition cursor-pointer focus:outline-none"
             >
-              Avail FREE Counselling
+              {t.nav.cta}
             </button>
           </div>
 
-          {/* Mobile Menu Toggle */}
-          <button
-            onClick={() => setMobileMenuOpen(!mobileMenuOpen)}
-            className="md:hidden p-2 rounded-lg text-[#0B1F3A] hover:bg-slate-100"
-            aria-label="Toggle Menu"
-          >
-            {mobileMenuOpen ? <X className="w-6 h-6" /> : <Menu className="w-6 h-6" />}
-          </button>
+          {/* Mobile Right: Language Switcher + Menu Toggle */}
+          <div className="flex md:hidden items-center gap-2 shrink-0">
+            <div className="relative">
+              <button
+                type="button"
+                onClick={() => setLangMenuOpen(!langMenuOpen)}
+                className="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-full border border-slate-200 bg-white text-[11px] font-bold text-slate-700 cursor-pointer"
+              >
+                <Globe className="w-3.5 h-3.5 text-[#1D4ED8]" />
+                <span>{currentLangObj.label}</span>
+                <ChevronDown className="w-3 h-3 text-slate-400" />
+              </button>
+
+              {langMenuOpen && (
+                <div className="absolute right-0 mt-2 w-36 bg-white rounded-xl shadow-lg border border-slate-200 py-1.5 z-50">
+                  {languages.map((l) => (
+                    <button
+                      key={l.code}
+                      type="button"
+                      onClick={() => {
+                        setLang(l.code);
+                        setLangMenuOpen(false);
+                      }}
+                      className={`w-full text-left px-3.5 py-2 text-xs font-semibold flex items-center justify-between hover:bg-blue-50 transition cursor-pointer ${
+                        lang === l.code ? 'text-[#1D4ED8] bg-blue-50/50' : 'text-slate-700'
+                      }`}
+                    >
+                      <span>{l.name}</span>
+                      <span className="text-[10px] text-slate-400 uppercase">{l.code}</span>
+                    </button>
+                  ))}
+                </div>
+              )}
+            </div>
+
+            <button
+              onClick={() => setMobileMenuOpen(!mobileMenuOpen)}
+              className="p-2 rounded-lg text-[#0B1F3A] hover:bg-slate-100 focus:outline-none cursor-pointer"
+              aria-label="Toggle Menu"
+            >
+              {mobileMenuOpen ? <X className="w-6 h-6" /> : <Menu className="w-6 h-6" />}
+            </button>
+          </div>
         </div>
 
         {/* Mobile Dropdown */}
@@ -261,13 +487,14 @@ export default function App() {
           <div className="md:hidden bg-white border-b border-slate-200 px-4 pt-3 pb-6 space-y-2">
             {[
               { id: 'home', label: 'Home' },
-              { id: 'about', label: 'Programs & About' },
-              { id: 'contact', label: 'Contact & Advisory' }
+              { id: 'programs', label: 'Programs' },
+              { id: 'about', label: 'About Us' },
+              { id: 'contact', label: 'Contact' }
             ].map((item) => (
               <button
                 key={item.id}
                 onClick={() => navigateTo(item.id)}
-                className={`block w-full text-left px-4 py-3 rounded-xl text-sm font-semibold ${
+                className={`block w-full text-left px-4 py-3 rounded-xl text-sm font-semibold focus:outline-none ${
                   activePage === item.id ? 'bg-blue-50 text-[#1D4ED8]' : 'text-slate-700'
                 }`}
               >
@@ -277,7 +504,7 @@ export default function App() {
             <div className="pt-2">
               <button
                 onClick={() => navigateTo('contact')}
-                className="w-full bg-[#1D4ED8] text-white text-sm font-semibold py-3 rounded-full"
+                className="w-full bg-[#1D4ED8] text-white text-sm font-semibold py-3 rounded-full focus:outline-none"
               >
                 Avail FREE Counselling
               </button>
@@ -286,41 +513,37 @@ export default function App() {
         )}
       </header>
 
-      {/* ==================== PAGE 1: HOME (IDP-INSPIRED IMAGE-FIRST & CLEAN) ==================== */}
+      {/* ==================== PAGE 1: HOME ==================== */}
       {activePage === 'home' && (
         <main className="flex-grow">
-          {/* 1. CLEAN IMAGE-BASED HERO SECTION (Less Text, Big Visual, Geometric Royal Blue Accents) */}
-          <section className="relative bg-[#F4F7FB] overflow-hidden">
-            {/* Decorative Royal Blue Geometric Shapes (Inspired by IDP's clean colour blocks) */}
-            <div className="hidden lg:block absolute -top-20 right-[18%] w-72 h-72 rounded-full bg-[#1D4ED8] opacity-90" />
-            <div className="hidden lg:block absolute -bottom-24 -left-16 w-64 h-64 rounded-tr-[80px] bg-[#0B1F3A]" />
-
-            <div className="relative max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 pt-12 pb-20 lg:py-20">
+          {/* 1. CLEAN HERO SECTION */}
+          <section className="bg-[#F8FAFC] border-b border-slate-100">
+            <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 pt-12 pb-20 lg:py-20">
               <div className="grid lg:grid-cols-12 gap-10 items-center">
-                {/* Left Side: Minimal, Crisp Headline & Single Primary Action */}
-                <div className="lg:col-span-6 space-y-6 z-10">
-                  <div className="inline-flex items-center gap-2 text-xs font-bold uppercase tracking-wider text-[#1D4ED8] bg-white px-3.5 py-1.5 rounded-full shadow-2xs border border-blue-100">
-                    <span className="w-2 h-2 rounded-full bg-[#1D4ED8]" />
+                {/* Left Side */}
+                <div className="lg:col-span-6 space-y-6">
+                  <div className="inline-flex items-center gap-2 text-[10px] sm:text-xs font-bold uppercase tracking-wider text-[#1D4ED8] bg-white px-3 py-1.5 rounded-full shadow-2xs border border-blue-100 whitespace-nowrap">
+                    <span className="w-1.5 h-1.5 rounded-full bg-[#1D4ED8] shrink-0" />
                     Square MedTech • Education Wing
                   </div>
 
-                  <h1 className="text-4xl sm:text-5xl lg:text-[52px] font-extrabold text-[#0B1F3A] tracking-tight leading-[1.12]">
-                    Study medicine & health sciences abroad
+                  <h1 className="text-3xl sm:text-5xl lg:text-[52px] font-extrabold text-[#0B1F3A] tracking-tight leading-[1.15]">
+                    Study medicine, tech & Chinese language abroad
                   </h1>
 
                   <p className="text-lg text-slate-600 max-w-lg leading-relaxed">
-                    Guided by doctors and academic mentors to help you enter top accredited universities with confidence.
+                    Simple, honest guidance to help you join top universities in China—from language courses and MBBS to AI, Robotics, and Master’s degrees.
                   </p>
 
                   <div className="flex flex-wrap items-center gap-4 pt-2">
                     <button
                       onClick={() => navigateTo('contact')}
-                      className="bg-[#1D4ED8] hover:bg-[#1E40AF] text-white font-semibold px-8 py-4 rounded-full shadow-md shadow-blue-600/20 transition cursor-pointer text-sm sm:text-base"
+                      className="bg-[#1D4ED8] hover:bg-[#1E40AF] text-white font-semibold px-8 py-4 rounded-full shadow-md shadow-blue-600/15 transition cursor-pointer text-sm sm:text-base"
                     >
                       Avail FREE Counselling
                     </button>
                     <button
-                      onClick={() => navigateTo('about')}
+                      onClick={() => navigateTo('programs')}
                       className="text-[#0B1F3A] hover:text-[#1D4ED8] font-semibold px-4 py-3 inline-flex items-center gap-1.5 transition cursor-pointer text-sm sm:text-base"
                     >
                       Explore Programs <ArrowRight className="w-4 h-4" />
@@ -328,25 +551,33 @@ export default function App() {
                   </div>
                 </div>
 
-                {/* Right Side: Large Clean Student & Campus Visual */}
-                <div className="lg:col-span-6 z-10">
+                {/* Right Side: Clean Image Frame */}
+                <div className="lg:col-span-6">
                   <div className="relative mx-auto max-w-lg lg:max-w-none">
-                    <div className="rounded-3xl overflow-hidden shadow-2xl border-4 border-white bg-white">
+                    <div className="rounded-3xl overflow-hidden shadow-xl border-4 border-white bg-slate-100">
                       <img
-                        src="https://images.unsplash.com/photo-1523240795612-9a054b0db644?auto=format&fit=crop&w=1000&q=85"
-                        alt="International Medical and University Students"
+                        src="/images/hero-students.jpg"
+                        alt="International Students Studying in China"
                         className="w-full h-[360px] sm:h-[430px] object-cover"
+                        onError={(e) => {
+                          e.currentTarget.style.display = 'none';
+                        }}
                       />
+                      <div className="w-full h-[360px] sm:h-[430px] bg-gradient-to-br from-blue-50 to-slate-100 flex flex-col items-center justify-center text-slate-500 p-6 text-center">
+                        <GraduationCap className="w-12 h-12 text-[#1D4ED8] mb-3 opacity-80" />
+                        <div className="text-sm font-bold text-[#0B1F3A]">Add real photo here</div>
+                        <div className="text-xs text-slate-500 mt-1">public/images/hero-students.jpg</div>
+                      </div>
                     </div>
 
-                    {/* Floating Minimal Badge on Image */}
-                    <div className="absolute -bottom-5 left-6 sm:left-8 bg-white rounded-2xl px-5 py-3.5 shadow-lg border border-slate-100 flex items-center gap-3.5">
-                      <div className="w-10 h-10 rounded-full bg-blue-50 text-[#1D4ED8] flex items-center justify-center shrink-0">
-                        <GraduationCap className="w-5 h-5" />
+                    {/* Floating Minimal Badge */}
+                    <div className="mt-4 sm:mt-0 sm:absolute sm:-bottom-5 sm:left-8 bg-white rounded-2xl px-4 sm:px-5 py-3.5 shadow-md sm:shadow-lg border border-slate-100 flex items-center gap-3">
+                      <div className="w-9 h-9 sm:w-10 sm:h-10 rounded-full bg-blue-50 text-[#1D4ED8] flex items-center justify-center shrink-0">
+                        <GraduationCap className="w-4 h-4 sm:w-5 sm:h-5" />
                       </div>
                       <div>
-                        <div className="text-sm font-extrabold text-[#0B1F3A]">2026–2027 Intake Open</div>
-                        <div className="text-xs text-slate-500">MBBS • Biomedical • Master’s & PhD</div>
+                        <div className="text-xs sm:text-sm font-extrabold text-[#0B1F3A]">2026–2027 Intake Open</div>
+                        <div className="text-[11px] sm:text-xs text-slate-500">Language • MBBS • AI & Robotics • Master’s</div>
                       </div>
                     </div>
                   </div>
@@ -355,31 +586,30 @@ export default function App() {
             </div>
           </section>
 
-          {/* 2. IDP-STYLE FLOATING STATS & QUICK LINKS BAR */}
+          {/* 2. FLOATING STATS & QUICK LINKS BAR */}
           <section className="max-w-6xl mx-auto px-4 sm:px-6 lg:px-8 -mt-10 relative z-20">
             <div className="bg-white rounded-2xl shadow-xl shadow-slate-900/5 border border-slate-100 overflow-hidden">
-              {/* Top 4 Icon Metrics */}
               <div className="grid grid-cols-2 lg:grid-cols-4 divide-y lg:divide-y-0 lg:divide-x divide-slate-100 py-7 px-4">
                 {[
                   {
                     icon: GraduationCap,
-                    stat: '100% Verified',
-                    label: 'MOE & WHO listed medical campuses'
+                    stat: 'Verified',
+                    label: 'MOE & WHO listed universities'
                   },
                   {
-                    icon: Award,
-                    stat: 'Up to 100%',
-                    label: 'CSC & merit scholarship guidance'
+                    icon: Cpu,
+                    stat: 'Future Tech',
+                    label: 'AI, Robotics, EV & Semiconductors'
                   },
                   {
-                    icon: Globe,
-                    stat: '2 Hubs',
-                    label: 'Direct support in Dhaka & Shenzhen'
+                    icon: Languages,
+                    stat: 'Language',
+                    label: '6-month & 1-year Mandarin courses'
                   },
                   {
                     icon: Users,
                     stat: 'FREE',
-                    label: '1-on-1 counselling for students & parents'
+                    label: '1-on-1 counselling for students'
                   }
                 ].map((item, i) => {
                   const Icon = item.icon;
@@ -393,14 +623,13 @@ export default function App() {
                 })}
               </div>
 
-              {/* Bottom Soft Blue Quick Action Links Strip */}
               <div className="bg-[#EFF6FF] px-6 py-4 flex flex-wrap items-center justify-center gap-6 sm:gap-10 border-t border-blue-100/70">
                 {[
-                  { label: 'MBBS & Dentistry', action: () => navigateTo('about') },
-                  { label: 'Scholarships', action: () => navigateTo('contact') },
-                  { label: 'Biomedical & AI', action: () => navigateTo('about') },
-                  { label: 'Clinical Exchange', action: () => navigateTo('about') },
-                  { label: 'Free Evaluation', action: () => navigateTo('contact') }
+                  { label: 'Chinese Language', action: () => navigateTo('programs') },
+                  { label: 'AI & Robotics', action: () => navigateTo('programs') },
+                  { label: 'MBBS & Dentistry', action: () => navigateTo('programs') },
+                  { label: 'EV & Green Energy', action: () => navigateTo('programs') },
+                  { label: 'Free Counselling', action: () => navigateTo('contact') }
                 ].map((link, idx) => (
                   <button
                     key={idx}
@@ -415,19 +644,19 @@ export default function App() {
             </div>
           </section>
 
-          {/* 3. IMAGE-BASED STUDY DESTINATIONS GRID (IDP Style Photo Cards with Hover Reveal) */}
-          <section className="py-20 max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
-            <div className="mb-10">
+          {/* 3. POPULAR STUDY DESTINATIONS (4 Cities + 1 "Many More" = 5 Compact Cards in ONE Row) */}
+          <section className="py-16 max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+            <div className="mb-8">
               <h2 className="text-2xl sm:text-3xl font-extrabold text-[#0B1F3A] tracking-tight">
-                Popular Study Destinations
+                Popular Study Destinations in China
               </h2>
               <div className="w-12 h-1 bg-[#1D4ED8] rounded-full mt-2.5" />
-              <p className="text-sm sm:text-base text-slate-600 mt-3">
-                Start your inspiring academic journey in leading medical and innovation hubs.
+              <p className="text-sm sm:text-base text-slate-600 mt-2.5">
+                Compact overview of top student-friendly cities for language, medicine, and future tech.
               </p>
             </div>
 
-            <div className="grid sm:grid-cols-2 lg:grid-cols-4 gap-6">
+            <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-5 gap-4">
               {destinations.map((dest) => {
                 const isHovered = hoveredDestination === dest.id;
                 return (
@@ -435,41 +664,206 @@ export default function App() {
                     key={dest.id}
                     onMouseEnter={() => setHoveredDestination(dest.id)}
                     onMouseLeave={() => setHoveredDestination(null)}
-                    onClick={() => navigateTo('about')}
-                    className="group relative h-80 rounded-2xl overflow-hidden shadow-sm border border-slate-200 cursor-pointer"
+                    onClick={() => navigateTo('programs')}
+                    className="group relative h-52 sm:h-56 rounded-2xl overflow-hidden shadow-xs border border-slate-200 cursor-pointer bg-slate-100"
                   >
                     <img
                       src={dest.image}
                       alt={dest.name}
                       className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-500"
+                      onError={(e) => {
+                        e.currentTarget.style.display = 'none';
+                      }}
                     />
-                    <div className="absolute inset-0 bg-gradient-to-t from-[#0B1F3A]/85 via-[#0B1F3A]/20 to-transparent" />
+                    <div className="absolute inset-0 bg-gradient-to-t from-[#0B1F3A]/85 via-[#0B1F3A]/25 to-transparent" />
 
-                    {/* Default Centered Title */}
+                    {/* Default Centered City Name */}
                     <div
-                      className={`absolute inset-0 flex items-center justify-center p-6 transition-opacity duration-300 ${
+                      className={`absolute inset-0 flex flex-col items-center justify-center p-4 text-center transition-opacity duration-300 ${
                         isHovered ? 'opacity-0' : 'opacity-100'
                       }`}
                     >
-                      <h3 className="text-2xl font-extrabold text-white tracking-wide drop-shadow">
+                      <h3 className="text-xl font-extrabold text-white tracking-wide drop-shadow">
                         {dest.name}
                       </h3>
+                      <span className="text-[10px] text-white/75 mt-1">public/images/{dest.id}.jpg</span>
                     </div>
 
-                    {/* Hover White Info Overlay (Inspired by IDP's Ireland card in screenshot) */}
+                    {/* Hover White Info Overlay */}
                     <div
-                      className={`absolute inset-0 bg-white/95 p-6 flex flex-col justify-between transition-opacity duration-300 border-2 border-[#1D4ED8] rounded-2xl ${
+                      className={`absolute inset-0 bg-white/95 p-4 flex flex-col justify-between transition-opacity duration-300 border-2 border-[#1D4ED8] rounded-2xl ${
                         isHovered ? 'opacity-100' : 'opacity-0 pointer-events-none'
                       }`}
                     >
                       <div>
-                        <h4 className="text-lg font-extrabold text-[#1D4ED8] leading-snug">
+                        <h4 className="text-sm font-extrabold text-[#1D4ED8] leading-snug">
                           {dest.tagline}
                         </h4>
-                        <p className="text-xs text-slate-600 mt-3 leading-relaxed">{dest.desc}</p>
+                        <p className="text-[11px] text-slate-600 mt-2 leading-relaxed">{dest.desc}</p>
                       </div>
-                      <span className="inline-flex items-center gap-1 text-xs font-bold text-[#0B1F3A]">
-                        Explore Universities <ArrowRight className="w-3.5 h-3.5 text-[#1D4ED8]" />
+                      <span className="inline-flex items-center gap-1 text-[11px] font-bold text-[#0B1F3A]">
+                        View Programs <ArrowRight className="w-3 h-3 text-[#1D4ED8]" />
+                      </span>
+                    </div>
+                  </div>
+                );
+              })}
+
+              {/* 5th Card in the same row: "Many More..." -> redirects to Free Counselling */}
+              <div
+                onClick={() => navigateTo('contact')}
+                className="group h-52 sm:h-56 rounded-2xl bg-gradient-to-br from-[#0B1F3A] to-[#1D4ED8] p-5 text-white flex flex-col items-center justify-center text-center shadow-xs cursor-pointer hover:shadow-lg hover:-translate-y-1 transition-all duration-300"
+              >
+                <div className="w-11 h-11 rounded-xl bg-white/15 flex items-center justify-center mb-3 group-hover:scale-110 transition">
+                  <Globe className="w-5 h-5 text-white" />
+                </div>
+                <h3 className="text-lg font-extrabold">Many More</h3>
+                <p className="text-[11px] text-blue-100 mt-1 leading-snug">
+                  Hangzhou, Wuhan, Nanjing & more cities
+                </p>
+                <span className="mt-3.5 inline-flex items-center gap-1 bg-white text-[#0B1F3A] text-[11px] font-bold px-3.5 py-1.5 rounded-full group-hover:bg-blue-50 transition">
+                  Free Advice <ArrowRight className="w-3 h-3 text-[#1D4ED8]" />
+                </span>
+              </div>
+            </div>
+          </section>
+
+          {/* 4. STEP-BY-STEP ADMISSION JOURNEY (Interactive Animated Timeline Effect) */}
+          <section className="py-20 bg-[#F8FAFC] border-y border-slate-100">
+            <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+              <div className="mb-12 text-center max-w-2xl mx-auto">
+                <span className="text-xs font-bold uppercase tracking-widest text-[#1D4ED8]">
+                  SIMPLE PROCESS
+                </span>
+                <h2 className="text-2xl sm:text-3xl font-extrabold text-[#0B1F3A] mt-2 tracking-tight">
+                  Your Step-by-Step Admission Journey
+                </h2>
+                <p className="text-sm sm:text-base text-slate-600 mt-2">
+                  From your first question to arriving at your university in China—in 5 easy steps.
+                </p>
+              </div>
+
+              {/* Connected Desktop Progress Line */}
+              <div className="relative">
+                <div className="hidden lg:block absolute top-[26px] left-[8%] right-[8%] h-1 bg-slate-200 rounded-full overflow-hidden z-0">
+                  <div
+                    className="h-full bg-[#1D4ED8] transition-all duration-500 ease-out rounded-full"
+                    style={{ width: `${(activeStep / 4) * 100}%` }}
+                  />
+                </div>
+
+                <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-5 gap-5 relative z-10">
+                  {admissionSteps.map((item, idx) => {
+                    const Icon = item.icon;
+                    const isActive = activeStep === idx;
+                    const isCompleted = idx < activeStep;
+                    return (
+                      <div
+                        key={item.step}
+                        onMouseEnter={() => setActiveStep(idx)}
+                        onClick={() => setActiveStep(idx)}
+                        className={`rounded-2xl p-6 border transition-all duration-300 cursor-pointer flex flex-col justify-between ${
+                          isActive
+                            ? 'bg-white border-[#1D4ED8] shadow-xl shadow-blue-900/10 -translate-y-2'
+                            : isCompleted
+                            ? 'bg-white border-blue-200 shadow-xs'
+                            : 'bg-white/90 border-slate-200 hover:border-blue-300 hover:-translate-y-1'
+                        }`}
+                      >
+                        <div>
+                          <div className="flex items-center justify-between mb-4">
+                            <span
+                              className={`text-xs font-extrabold px-2.5 py-1 rounded-full transition-colors ${
+                                isActive
+                                  ? 'bg-[#1D4ED8] text-white'
+                                  : isCompleted
+                                  ? 'bg-blue-100 text-[#1D4ED8]'
+                                  : 'bg-slate-100 text-slate-600'
+                              }`}
+                            >
+                              Step {item.step}
+                            </span>
+                            <div
+                              className={`w-9 h-9 rounded-xl flex items-center justify-center transition-colors ${
+                                isActive
+                                  ? 'bg-blue-50 text-[#1D4ED8]'
+                                  : isCompleted
+                                  ? 'bg-blue-50/60 text-[#1D4ED8]'
+                                  : 'bg-slate-50 text-slate-500'
+                              }`}
+                            >
+                              <Icon className="w-4 h-4" />
+                            </div>
+                          </div>
+                          <h3
+                            className={`text-base font-bold mb-2 transition-colors ${
+                              isActive ? 'text-[#1D4ED8]' : 'text-[#0B1F3A]'
+                            }`}
+                          >
+                            {item.title}
+                          </h3>
+                          <p className="text-xs text-slate-600 leading-relaxed">{item.desc}</p>
+                        </div>
+
+                        {/* Bottom Step Status Dot */}
+                        <div className="mt-5 pt-3 border-t border-slate-100 flex items-center justify-between text-[11px] font-semibold">
+                          <span className={isActive ? 'text-[#1D4ED8]' : isCompleted ? 'text-blue-500' : 'text-slate-400'}>
+                            {isActive ? 'Active Step' : isCompleted ? 'Completed' : 'Next Step'}
+                          </span>
+                          <span
+                            className={`w-2.5 h-2.5 rounded-full transition-all ${
+                              isActive
+                                ? 'bg-[#1D4ED8] ring-4 ring-blue-100'
+                                : isCompleted
+                                ? 'bg-blue-400'
+                                : 'bg-slate-200'
+                            }`}
+                          />
+                        </div>
+                      </div>
+                    );
+                  })}
+                </div>
+              </div>
+            </div>
+          </section>
+
+          {/* 5. HOW SQUARE EDUTRUST CAN HELP YOU (4 Cards Per Row + High-Demand Future Tech & Medical) */}
+          <section className="py-20 max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+            <div className="mb-10">
+              <h2 className="text-2xl sm:text-3xl font-extrabold text-[#0B1F3A] tracking-tight">
+                How Square EduTrust can help you
+              </h2>
+              <div className="w-12 h-1 bg-[#1D4ED8] rounded-full mt-2.5" />
+              <p className="text-sm sm:text-base text-slate-600 mt-2.5">
+                Explore future-demand global degrees in technology, engineering, medicine, and Chinese language.
+              </p>
+            </div>
+
+            <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-5">
+              {helpCards.map((card, idx) => {
+                const Icon = card.icon;
+                return (
+                  <div
+                    key={idx}
+                    onClick={() => navigateTo('programs')}
+                    className="group bg-white rounded-2xl p-6 border border-slate-200 hover:border-[#1D4ED8] shadow-2xs hover:shadow-md hover:-translate-y-1 transition-all duration-300 cursor-pointer flex flex-col justify-between"
+                  >
+                    <div>
+                      <div className="flex items-center justify-between mb-4">
+                        <div className="w-10 h-10 rounded-xl bg-blue-50 text-[#1D4ED8] group-hover:bg-[#1D4ED8] group-hover:text-white flex items-center justify-center transition-colors">
+                          <Icon className="w-5 h-5" />
+                        </div>
+                        <span className="text-[10px] font-bold uppercase tracking-wider px-2.5 py-1 rounded-full bg-slate-100 text-slate-600 group-hover:bg-blue-50 group-hover:text-[#1D4ED8] transition-colors">
+                          {card.tag}
+                        </span>
+                      </div>
+                      <h3 className="text-base font-bold text-[#0B1F3A] mb-2">{card.title}</h3>
+                      <p className="text-xs text-slate-600 leading-relaxed">{card.desc}</p>
+                    </div>
+                    <div className="pt-5">
+                      <span className="text-xs font-bold text-[#1D4ED8] inline-flex items-center gap-1">
+                        Explore <ArrowRight className="w-3.5 h-3.5 group-hover:translate-x-1 transition-transform" />
                       </span>
                     </div>
                   </div>
@@ -478,255 +872,14 @@ export default function App() {
             </div>
           </section>
 
-          {/* 4. CLEAN 6-CARD SERVICE GRID ("How Square EduTrust Can Help You" - IDP Style) */}
-          <section className="py-20 bg-[#F8FAFC] border-y border-slate-100">
-            <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
-              <div className="mb-12">
-                <h2 className="text-2xl sm:text-3xl font-extrabold text-[#0B1F3A] tracking-tight">
-                  How Square EduTrust can help you
-                </h2>
-                <div className="w-12 h-1 bg-[#1D4ED8] rounded-full mt-2.5" />
-              </div>
-
-              <div className="grid sm:grid-cols-2 lg:grid-cols-3 gap-6">
-                {[
-                  {
-                    icon: Stethoscope,
-                    title: 'MBBS & Medical Admissions',
-                    desc: 'Direct entry into WHO-listed, English-medium medical universities with affiliated teaching hospitals.'
-                  },
-                  {
-                    icon: Award,
-                    title: 'Scholarships & Fee Waivers',
-                    desc: 'Structured application support for CSC, Provincial, and Presidential merit scholarships.'
-                  },
-                  {
-                    icon: Microscope,
-                    title: 'Postgraduate & Research',
-                    desc: 'Supervisor matching for MD, MS, PhD, and Biomedical Engineering programs across top labs.'
-                  },
-                  {
-                    icon: FileCheck,
-                    title: 'JW202 & Visa Assistance',
-                    desc: 'Step-by-step documentation review, embassy filing, and pre-departure medical checkup guidance.'
-                  },
-                  {
-                    icon: BookOpen,
-                    title: 'Research & Paper Mentorship',
-                    desc: 'Academic writing support in collaboration with our sister division JNLSMT Peer-Reviewed Journal.'
-                  },
-                  {
-                    icon: Plane,
-                    title: 'Arrival & Campus Care',
-                    desc: 'Airport pickup in China, hostel registration, and ongoing student care from our Shenzhen team.'
-                  }
-                ].map((card, idx) => {
-                  const Icon = card.icon;
-                  return (
-                    <div
-                      key={idx}
-                      onClick={() => navigateTo('about')}
-                      className="bg-white rounded-2xl p-7 border border-slate-200/90 hover:border-[#1D4ED8] shadow-2xs hover:shadow-md transition cursor-pointer flex flex-col justify-between"
-                    >
-                      <div>
-                        <Icon className="w-7 h-7 text-[#1D4ED8] mb-5 stroke-[1.8]" />
-                        <h3 className="text-lg font-bold text-[#0B1F3A] mb-2.5">{card.title}</h3>
-                        <p className="text-sm text-slate-600 leading-relaxed">{card.desc}</p>
-                      </div>
-                      <div className="pt-6">
-                        <span className="text-xs font-bold text-[#1D4ED8] inline-flex items-center gap-1">
-                          Learn More <ArrowRight className="w-3.5 h-3.5" />
-                        </span>
-                      </div>
-                    </div>
-                  );
-                })}
-              </div>
-            </div>
-          </section>
-
-          {/* 5. IDP-STYLE HORIZONTAL IMAGE STRIPS ("You should also know") */}
-          <section className="py-20 max-w-6xl mx-auto px-4 sm:px-6 lg:px-8">
-            <div className="mb-10">
-              <h2 className="text-2xl sm:text-3xl font-extrabold text-[#0B1F3A] tracking-tight">
-                You should also know
-              </h2>
-              <div className="w-12 h-1 bg-[#1D4ED8] rounded-full mt-2.5" />
-            </div>
-
-            <div className="space-y-4">
-              {[
-                {
-                  title: 'Clinical Hospital Observerships',
-                  desc: 'Gain hands-on hospital exposure in China through our clinical sister wing Square MedTrust.',
-                  btn: 'Explore Programs',
-                  image: 'https://images.unsplash.com/photo-1576091160399-112ba8d25d1d?auto=format&fit=crop&w=300&q=80',
-                  action: () => navigateTo('about')
-                },
-                {
-                  title: 'Free Academic Profile Evaluation',
-                  desc: 'Get an instant university shortlist and scholarship assessment based on your SSC/HSC or Bachelor GPA.',
-                  btn: 'Check Eligibility',
-                  image: 'https://images.unsplash.com/photo-1522202176988-66273c2fd55f?auto=format&fit=crop&w=300&q=80',
-                  action: () => navigateTo('contact')
-                },
-                {
-                  title: 'Dhaka & Shenzhen Student Support',
-                  desc: 'Meet our counselors in Mohakhali, Dhaka or connect directly with our academic desk in Shenzhen.',
-                  btn: 'Book a Visit',
-                  image: 'https://images.unsplash.com/photo-1531482615713-2afd69097998?auto=format&fit=crop&w=300&q=80',
-                  action: () => navigateTo('contact')
-                }
-              ].map((row, idx) => (
-                <div
-                  key={idx}
-                  className="bg-[#F0F7FF] rounded-2xl p-5 sm:p-6 border border-blue-100 flex flex-col sm:flex-row items-start sm:items-center justify-between gap-6"
-                >
-                  <div className="flex items-center gap-5">
-                    <div className="w-20 h-20 rounded-2xl overflow-hidden shrink-0 border-2 border-white shadow-xs bg-[#1D4ED8]">
-                      <img src={row.image} alt={row.title} className="w-full h-full object-cover" />
-                    </div>
-                    <div>
-                      <h3 className="text-lg font-bold text-[#0B1F3A]">{row.title}</h3>
-                      <p className="text-sm text-slate-600 mt-1 max-w-xl">{row.desc}</p>
-                    </div>
-                  </div>
-
-                  <button
-                    onClick={row.action}
-                    className="shrink-0 bg-white hover:bg-[#1D4ED8] text-[#0B1F3A] hover:text-white border border-slate-300 hover:border-[#1D4ED8] text-xs sm:text-sm font-semibold px-6 py-2.5 rounded-full transition cursor-pointer inline-flex items-center gap-1.5"
-                  >
-                    {row.btn} <ArrowRight className="w-3.5 h-3.5" />
-                  </button>
-                </div>
-              ))}
-            </div>
-          </section>
-
-          {/* 6. COMPACT PARENT HOLDING ECOSYSTEM STRIP */}
-          <section className="py-12 bg-[#0B1F3A] text-white">
-            <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 flex flex-col lg:flex-row items-start lg:items-center justify-between gap-6">
-              <div>
-                <div className="text-[11px] font-bold tracking-[0.18em] uppercase text-blue-400">
-                  SQUARE MEDTECH PARENT ECOSYSTEM • 5 DIVISIONS
-                </div>
-                <p className="text-sm text-slate-300 mt-1">
-                  MedTrust (Clinical Care) • Advisory (CRO) • JNLSMT (Journal) • Great Square (MedTech) •{' '}
-                  <strong className="text-white">EduTrust (Global Education)</strong>
-                </p>
-              </div>
-              <button
-                onClick={() => navigateTo('contact')}
-                className="bg-[#1D4ED8] hover:bg-[#2563EB] text-white text-xs sm:text-sm font-semibold px-6 py-3 rounded-full transition cursor-pointer shrink-0"
-              >
-                Talk to an Academic Advisor
-              </button>
-            </div>
-          </section>
-        </main>
-      )}
-
-      {/* ==================== PAGE 2: PROGRAMS & ABOUT ==================== */}
-      {activePage === 'about' && (
-        <main className="flex-grow">
-          {/* Clean Image Split Header */}
-          <section className="bg-[#F4F7FB] border-b border-slate-200/70 py-14">
-            <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 grid lg:grid-cols-12 gap-10 items-center">
-              <div className="lg:col-span-7 space-y-4">
-                <span className="text-xs font-bold tracking-widest uppercase text-[#1D4ED8]">
-                  DIVISION 05 OF SQUARE MEDTECH
-                </span>
-                <h1 className="text-3xl sm:text-5xl font-extrabold text-[#0B1F3A] leading-tight">
-                  Programs & Academic Pathways
-                </h1>
-                <p className="text-slate-600 text-base sm:text-lg max-w-2xl leading-relaxed">
-                  Led by a multidisciplinary board of clinicians and biomedical engineers, Square EduTrust guides students into verified medical and health-science programs.
-                </p>
-              </div>
-              <div className="lg:col-span-5">
-                <img
-                  src="https://images.unsplash.com/photo-1582719471384-894fbb16e074?auto=format&fit=crop&w=800&q=80"
-                  alt="Medical University Laboratory"
-                  className="w-full h-64 object-cover rounded-2xl shadow-md border-4 border-white"
-                />
-              </div>
-            </div>
-          </section>
-
-          {/* Image-Based Program Cards Grid */}
-          <section className="py-16 max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
-            <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 mb-10">
-              <div>
-                <h2 className="text-2xl sm:text-3xl font-extrabold text-[#0B1F3A]">Available Courses</h2>
-                <div className="w-12 h-1 bg-[#1D4ED8] rounded-full mt-2" />
-              </div>
-
-              <div className="flex flex-wrap gap-2">
-                {[
-                  { id: 'all', label: 'All Programs' },
-                  { id: 'undergraduate', label: 'MBBS & BDS' },
-                  { id: 'postgraduate', label: 'Master’s & PhD' },
-                  { id: 'biotech', label: 'Biomedical & Exchange' }
-                ].map((f) => (
-                  <button
-                    key={f.id}
-                    onClick={() => setProgramFilter(f.id)}
-                    className={`px-4 py-2 rounded-full text-xs font-semibold transition cursor-pointer ${
-                      programFilter === f.id
-                        ? 'bg-[#1D4ED8] text-white'
-                        : 'bg-slate-100 text-slate-700 hover:bg-slate-200'
-                    }`}
-                  >
-                    {f.label}
-                  </button>
-                ))}
-              </div>
-            </div>
-
-            <div className="grid md:grid-cols-2 lg:grid-cols-3 gap-7">
-              {filteredPrograms.map((prog, idx) => (
-                <div
-                  key={idx}
-                  className="bg-white rounded-2xl overflow-hidden border border-slate-200 hover:border-[#1D4ED8] shadow-2xs hover:shadow-md transition flex flex-col justify-between"
-                >
-                  <div>
-                    <div className="relative h-48 overflow-hidden">
-                      <img
-                        src={prog.image}
-                        alt={prog.title}
-                        className="w-full h-full object-cover"
-                      />
-                      <span className="absolute top-3 left-3 bg-[#1D4ED8] text-white text-xs font-bold px-3 py-1 rounded-full">
-                        {prog.code}
-                      </span>
-                    </div>
-                    <div className="p-6">
-                      <div className="text-xs font-semibold text-[#1D4ED8] flex items-center gap-1.5 mb-2">
-                        <Clock className="w-3.5 h-3.5" /> {prog.duration} • Intake: {prog.intake}
-                      </div>
-                      <h3 className="text-lg font-bold text-[#0B1F3A] mb-2">{prog.title}</h3>
-                      <p className="text-sm text-slate-600 leading-relaxed">{prog.summary}</p>
-                    </div>
-                  </div>
-
-                  <div className="px-6 pb-6 pt-2">
-                    <button
-                      onClick={() => navigateTo('contact')}
-                      className="w-full py-2.5 px-4 rounded-full bg-blue-50 hover:bg-[#1D4ED8] text-[#1D4ED8] hover:text-white text-xs font-bold transition cursor-pointer inline-flex items-center justify-center gap-1.5"
-                    >
-                      Request University & Fee Details <ArrowRight className="w-3.5 h-3.5" />
-                    </button>
-                  </div>
-                </div>
-              ))}
-            </div>
-          </section>
-
-          {/* Compact FAQ Section */}
-          <section className="py-16 bg-[#F8FAFC] border-t border-slate-100">
+          {/* 6. FAQ SECTION ON HOME PAGE */}
+          <section className="py-20 bg-[#F8FAFC] border-t border-slate-100">
             <div className="max-w-3xl mx-auto px-4 sm:px-6 lg:px-8">
               <div className="text-center mb-10">
-                <h2 className="text-2xl sm:text-3xl font-extrabold text-[#0B1F3A]">
+                <span className="text-xs font-bold uppercase tracking-widest text-[#1D4ED8]">
+                  QUESTIONS & ANSWERS
+                </span>
+                <h2 className="text-2xl sm:text-3xl font-extrabold text-[#0B1F3A] mt-2">
                   Frequently Asked Questions
                 </h2>
               </div>
@@ -736,7 +889,7 @@ export default function App() {
                   <div key={idx} className="bg-white rounded-xl border border-slate-200 overflow-hidden">
                     <button
                       onClick={() => setOpenFaq(openFaq === idx ? -1 : idx)}
-                      className="w-full px-6 py-4 text-left flex items-center justify-between gap-4 font-bold text-sm sm:text-base text-[#0B1F3A] cursor-pointer"
+                      className="w-full px-6 py-4 text-left flex items-center justify-between gap-4 font-bold text-sm sm:text-base text-[#0B1F3A] cursor-pointer focus:outline-none"
                     >
                       <span>{item.q}</span>
                       <ChevronDown
@@ -758,7 +911,516 @@ export default function App() {
         </main>
       )}
 
-      {/* ==================== PAGE 3: CONTACT & ADVISORY ==================== */}
+      {/* ==================== PAGE 2: PROGRAMS ==================== */}
+      {activePage === 'programs' && (
+        <main className="flex-grow">
+          {/* Header */}
+          <section className="bg-[#F4F7FB] border-b border-slate-200/70 py-12 sm:py-14">
+            <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+              <span className="text-xs font-bold tracking-widest uppercase text-[#1D4ED8]">
+                TOP PROGRAMS IN CHINA
+              </span>
+              <h1 className="text-3xl sm:text-4xl lg:text-5xl font-extrabold text-[#0B1F3A] mt-2">
+                Courses Built for Your Future
+              </h1>
+              <p className="text-slate-600 text-sm sm:text-base lg:text-lg max-w-2xl mt-3 leading-relaxed">
+                We focus on selected, high-demand courses—from Chinese Language and MBBS to trending fields like AI, EV, and Semiconductors.
+              </p>
+            </div>
+          </section>
+
+          {/* Filter & Grid */}
+          <section className="py-12 sm:py-16 max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+            <div className="flex flex-wrap gap-2 mb-8 sm:mb-10">
+              {[
+                { id: 'all', label: 'All Top Courses (8)' },
+                { id: 'tech', label: 'Trending Tech & AI' },
+                { id: 'medical', label: 'Medical & MedTech' },
+                { id: 'language', label: 'Chinese Language' },
+                { id: 'business', label: 'Business & E-Commerce' }
+              ].map((f) => (
+                <button
+                  key={f.id}
+                  onClick={() => setProgramFilter(f.id)}
+                  className={`px-4 py-2 rounded-full text-xs sm:text-sm font-semibold transition cursor-pointer focus:outline-none ${
+                    programFilter === f.id
+                      ? 'bg-[#1D4ED8] text-white shadow-xs'
+                      : 'bg-slate-100 text-slate-700 hover:bg-slate-200'
+                  }`}
+                >
+                  {f.label}
+                </button>
+              ))}
+            </div>
+
+            <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-6">
+              {filteredPrograms.map((prog, idx) => (
+                <div
+                  key={idx}
+                  onClick={() => setSelectedProgram(prog)}
+                  className="group bg-white rounded-2xl overflow-hidden border border-slate-200 hover:border-[#1D4ED8] shadow-2xs hover:shadow-lg hover:-translate-y-1 transition-all duration-300 flex flex-col justify-between cursor-pointer"
+                >
+                  <div>
+                    <div className="relative h-44 overflow-hidden bg-slate-100 flex items-center justify-center">
+                      <img
+                        src={prog.image}
+                        alt={prog.title}
+                        className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-500"
+                        onError={(e) => {
+                          e.currentTarget.style.display = 'none';
+                        }}
+                      />
+                      <span className="absolute top-3 left-3 bg-[#1D4ED8] text-white text-[10px] font-bold uppercase tracking-wide px-2.5 py-1 rounded-full">
+                        {prog.code}
+                      </span>
+                      <span className="absolute top-3 right-3 bg-white/95 text-[#0B1F3A] text-[10px] font-bold px-2.5 py-1 rounded-full shadow-2xs">
+                        {prog.badge}
+                      </span>
+                    </div>
+
+                    <div className="p-5">
+                      <div className="text-[11px] font-semibold text-[#1D4ED8] flex items-center gap-1.5 mb-2">
+                        <Clock className="w-3.5 h-3.5" /> {prog.duration}
+                      </div>
+                      <h3 className="text-base font-bold text-[#0B1F3A] mb-2 group-hover:text-[#1D4ED8] transition-colors">
+                        {prog.title}
+                      </h3>
+                      <p className="text-xs text-slate-600 leading-relaxed line-clamp-3">
+                        {prog.summary}
+                      </p>
+                    </div>
+                  </div>
+
+                  <div className="px-5 pb-5 pt-2">
+                    <button
+                      type="button"
+                      onClick={(e) => {
+                        e.stopPropagation();
+                        setSelectedProgram(prog);
+                      }}
+                      className="w-full py-2.5 px-4 rounded-full bg-blue-50 group-hover:bg-[#1D4ED8] text-[#1D4ED8] group-hover:text-white text-xs font-bold transition cursor-pointer inline-flex items-center justify-center gap-1.5"
+                    >
+                      View Details <ArrowRight className="w-3.5 h-3.5" />
+                    </button>
+                  </div>
+                </div>
+              ))}
+            </div>
+          </section>
+
+          {/* Program Details Pop-up Modal */}
+          {selectedProgram && (
+            <div
+              className="fixed inset-0 z-50 bg-[#0B1F3A]/60 backdrop-blur-xs flex items-center justify-center p-4"
+              onClick={() => setSelectedProgram(null)}
+            >
+              <div
+                className="bg-white rounded-3xl max-w-lg w-full overflow-hidden shadow-2xl border border-slate-200"
+                onClick={(e) => e.stopPropagation()}
+              >
+                <div className="relative h-48 bg-slate-100">
+                  <img
+                    src={selectedProgram.image}
+                    alt={selectedProgram.title}
+                    className="w-full h-full object-cover"
+                    onError={(e) => {
+                      e.currentTarget.style.display = 'none';
+                    }}
+                  />
+                  <button
+                    onClick={() => setSelectedProgram(null)}
+                    className="absolute top-3 right-3 w-9 h-9 rounded-full bg-white/95 text-[#0B1F3A] hover:bg-white flex items-center justify-center shadow-md cursor-pointer"
+                    aria-label="Close modal"
+                  >
+                    <X className="w-5 h-5" />
+                  </button>
+                  <span className="absolute bottom-3 left-4 bg-[#1D4ED8] text-white text-xs font-bold px-3 py-1 rounded-full">
+                    {selectedProgram.code}
+                  </span>
+                </div>
+
+                <div className="p-6 space-y-4">
+                  <h2 className="text-xl sm:text-2xl font-extrabold text-[#0B1F3A]">
+                    {selectedProgram.title}
+                  </h2>
+                  <p className="text-sm text-slate-600 leading-relaxed">
+                    {selectedProgram.summary}
+                  </p>
+
+                  <div className="grid grid-cols-2 gap-3 text-xs">
+                    <div className="bg-slate-50 rounded-xl p-3 border border-slate-100">
+                      <div className="text-slate-400 font-semibold">Duration</div>
+                      <div className="text-[#0B1F3A] font-bold mt-0.5">{selectedProgram.duration}</div>
+                    </div>
+                    <div className="bg-slate-50 rounded-xl p-3 border border-slate-100">
+                      <div className="text-slate-400 font-semibold">Intake</div>
+                      <div className="text-[#0B1F3A] font-bold mt-0.5">{selectedProgram.intake}</div>
+                    </div>
+                    <div className="bg-slate-50 rounded-xl p-3 border border-slate-100">
+                      <div className="text-slate-400 font-semibold">Level</div>
+                      <div className="text-[#0B1F3A] font-bold mt-0.5">{selectedProgram.level}</div>
+                    </div>
+                    <div className="bg-slate-50 rounded-xl p-3 border border-slate-100">
+                      <div className="text-slate-400 font-semibold">Medium</div>
+                      <div className="text-[#0B1F3A] font-bold mt-0.5">{selectedProgram.medium}</div>
+                    </div>
+                  </div>
+
+                  <div className="bg-blue-50/70 border border-blue-100 rounded-xl p-3.5 text-xs text-slate-700">
+                    <strong className="text-[#1D4ED8]">Why choose this? </strong>
+                    {selectedProgram.whyStudy}
+                  </div>
+
+                  <button
+                    onClick={() => {
+                      setFormData((prev) => ({
+                        ...prev,
+                        targetProgram: selectedProgram.title
+                      }));
+                      setSelectedProgram(null);
+                      navigateTo('contact');
+                    }}
+                    className="w-full bg-[#1D4ED8] hover:bg-[#1E40AF] text-white font-semibold py-3.5 rounded-full transition cursor-pointer inline-flex items-center justify-center gap-2 text-sm"
+                  >
+                    Ask Fees & Apply Now <ArrowRight className="w-4 h-4" />
+                  </button>
+                </div>
+              </div>
+            </div>
+          )}
+        </main>
+      )}
+      {/* ==================== PAGE 3: ABOUT US ==================== */}
+      {/* ==================== PAGE 3: ABOUT US ==================== */}
+      {activePage === 'about' && (
+        <main className="flex-grow bg-[#F4F7FB]">
+          {/* 1. Dark Navy Header */}
+          <section className="bg-[#0B1F3A] text-white py-14 sm:py-16">
+            <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+              <div className="text-xs font-bold tracking-[0.16em] uppercase text-sky-300">
+                ABOUT US • OVERVIEW
+              </div>
+              <h1 className="text-3xl sm:text-4xl lg:text-5xl font-extrabold mt-3 leading-tight max-w-3xl text-white">
+                Trusted Education & Global Study Ecosystem
+              </h1>
+              <p className="text-slate-100 mt-4 text-sm sm:text-base max-w-2xl leading-relaxed">
+                Learn about our parent company SQUARE MEDTECH, its five specialized divisions, and how Square EduTrust helps students study in China with confidence.
+              </p>
+            </div>
+          </section>
+
+          {/* 2. Parent Holding Company Split Section */}
+          <section className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-12">
+            <div className="grid lg:grid-cols-12 gap-6 items-stretch">
+              {/* Left Card: Parent Company Logo + 12 Specialties */}
+              <div className="lg:col-span-5 bg-white rounded-3xl p-6 sm:p-8 border border-slate-200 shadow-sm flex flex-col justify-between">
+                <div>
+                  <div className="flex items-center justify-between gap-4 pb-5 border-b border-slate-200">
+                    <div className="flex-1">
+                      <img
+                        src="/logos/square-medtech.png"
+                        alt="SQUARE MEDTECH Logo"
+                        className="h-9 sm:h-10 w-auto object-contain"
+                      />
+                      <div className="text-[11px] font-bold text-[#1D4ED8] mt-2 tracking-wide">
+                        SQUARE MEDICAL TECHNOLOGY (SHENZHEN) CO., LTD
+                      </div>
+                    </div>
+                    <span className="shrink-0 text-[10px] font-bold uppercase tracking-wider bg-[#0B1F3A] text-white px-2.5 py-1 rounded-md">
+                      Parent Company
+                    </span>
+                  </div>
+
+                  <div className="mt-5 mb-3 flex items-center gap-2 text-xs font-extrabold text-[#0B1F3A]">
+                    <Stethoscope className="w-4 h-4 text-[#1D4ED8]" />
+                    <span>Our Doctors, Researchers & Engineers</span>
+                  </div>
+
+                  <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
+                    {[
+                      'Cardiovascular Medicine',
+                      'Ultrasonography & Imaging',
+                      'Orthopedic Surgery',
+                      'Dentistry & Oral Care',
+                      'General Practitioners',
+                      'Biomedical Engineers',
+                      'Critical Care & Anesthesiology',
+                      'Clinical Pathology & Diagnostics',
+                      'Clinical Research & Trials',
+                      'Regulatory Affairs (QA/RA)',
+                      'Surgical Instrumentation',
+                      'Medical Data Management'
+                    ].map((specialty) => (
+                      <div
+                        key={specialty}
+                        className="flex items-center gap-2 px-3 py-2 rounded-lg bg-slate-50 border border-slate-200 text-xs font-semibold text-slate-900"
+                      >
+                        <span className="w-1.5 h-1.5 rounded-full bg-[#1D4ED8] shrink-0" />
+                        <span>{specialty}</span>
+                      </div>
+                    ))}
+                  </div>
+                </div>
+              </div>
+
+              {/* Right Card: About Parent Holding Company */}
+              <div className="lg:col-span-7 bg-white rounded-3xl p-6 sm:p-10 border border-slate-200 shadow-sm flex flex-col justify-between">
+                <div>
+                  <span className="text-xs font-extrabold uppercase tracking-widest text-[#1D4ED8]">
+                    ABOUT PARENT HOLDING COMPANY
+                  </span>
+                  <h2 className="text-2xl sm:text-3xl font-extrabold text-[#0B1F3A] mt-2 leading-snug">
+                    Founded by Practicing Doctors & Engineers in Shenzhen
+                  </h2>
+                  <div className="mt-5 space-y-4 text-sm sm:text-base text-slate-800 leading-relaxed">
+                    <p>
+                      <strong className="text-[#0B1F3A]">SQUARE MEDTECH</strong> is an international healthcare and technology group built by real doctors, researchers, and engineers in China.
+                    </p>
+                    <p>
+                      Our goal is simple: make global medical care, research, technology, and international education easy to access and trustworthy for everyone.
+                    </p>
+                    <p>
+                      To help students, doctors, hospitals, and researchers properly, SQUARE MEDTECH runs five specialized divisions under one strong roof:
+                    </p>
+                  </div>
+                </div>
+
+                <div className="mt-8 pt-5 border-t border-slate-200 flex flex-wrap items-center justify-between gap-4 text-xs sm:text-sm">
+                  <span className="font-bold text-slate-900">
+                    Headquarters: Bao&apos;an, Shenzhen, China
+                  </span>
+                  <a
+                    href="https://www.squaremedtech.com"
+                    target="_blank"
+                    rel="noreferrer"
+                    className="inline-flex items-center gap-1.5 font-bold text-[#1D4ED8] hover:text-[#0B1F3A] transition"
+                  >
+                    Visit Website <ArrowUpRight className="w-4 h-4" />
+                  </a>
+                </div>
+              </div>
+            </div>
+          </section>
+
+          {/* 3. 5 Specialized Subsidiaries Grid (Direct Logos) */}
+          <section className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 pb-16">
+            <div className="flex items-center justify-center mb-10">
+              <div className="h-px bg-slate-300 flex-1 max-w-[140px]" />
+              <span className="mx-4 text-[11px] font-extrabold uppercase tracking-wider text-slate-900 bg-white border border-slate-300 px-4 py-1.5 rounded-full text-center">
+                5 Specialized Divisions Under SQUARE MEDTECH
+              </span>
+              <div className="h-px bg-slate-300 flex-1 max-w-[140px]" />
+            </div>
+
+            <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
+              {[
+                {
+                  category: 'Patients & Physicians',
+                  alt: 'SQUARE MEDTRUST',
+                  logo: '/logos/square-medtrust.png',
+                  // Already clean, slight boost to match Great Square
+                  imgClass: 'h-10 sm:h-11 w-auto max-w-[230px] scale-[1.05]',
+                  desc: 'Helps international patients get treatment in China and supports doctors with hands-on hospital training.',
+                  domain: 'www.squaremedtrust.com',
+                  url: 'https://www.squaremedtrust.com',
+                  current: false
+                },
+                {
+                  category: 'R&D & Regulatory CRO',
+                  alt: 'SQUARE ADVISORY',
+                  logo: '/logos/square-advisory.png',
+                  // Heavy transparent padding -> scaled up to match Great Square
+                  imgClass: 'h-16 w-auto max-w-[260px] scale-[4.4]',
+                  desc: 'Helps medical companies run clinical trials and get international approvals (EU MDR, US FDA, China NMPA).',
+                  domain: 'www.squareadvisory.org',
+                  url: 'https://www.squareadvisory.org',
+                  current: false
+                },
+                {
+                  category: 'Peer-Reviewed Journal',
+                  alt: 'JNLSMT JOURNAL',
+                  logo: '/logos/jismt.png',
+                  // Wide text -> stretched wide to match visual weight
+                  imgClass: 'h-11 w-[94%] max-w-[290px] scale-[1.15]',
+                  desc: 'Open-access medical and engineering research journal supported by 380+ international researchers.',
+                  domain: 'www.jnlsmt.org',
+                  url: 'https://www.jnlsmt.org',
+                  current: false
+                },
+                {
+                  category: 'Certified Medical Equipment',
+                  alt: 'GREAT SQUARE',
+                  logo: '/logos/great-square.png',
+                  // Reference size
+                  imgClass: 'h-9 sm:h-10 w-auto max-w-[230px]',
+                  desc: 'Supplies certified hospital, diagnostic, ICU, and lab equipment directly from audited factories in China.',
+                  domain: 'www.greatsquaremed.com',
+                  url: 'https://www.greatsquaremed.com',
+                  current: false
+                },
+                {
+                  category: 'Global Education Wing',
+                  alt: 'SQUARE EDUTRUST',
+                  logo: '/logos/square-edutrust.png',
+                  // Heavy transparent padding -> scaled up to match Great Square
+                  imgClass: 'h-16 w-auto max-w-[260px] scale-[4.4]',
+                  desc: 'Helps students join Chinese Language, AI, Engineering, MBBS, and Master’s programs with clear guidance.',
+                  domain: 'www.squareedutrust.com',
+                  url: 'https://www.squareedutrust.com',
+                  current: true
+                }
+              ].map((sub) => (
+                <div
+                  key={sub.alt}
+                  className={`bg-white rounded-2xl p-6 border transition flex flex-col justify-between ${
+                    sub.current
+                      ? 'border-2 border-[#1D4ED8] shadow-lg shadow-blue-900/10'
+                      : 'border-slate-200 hover:border-blue-400 shadow-2xs'
+                  }`}
+                >
+                  <div>
+                    <div className="flex items-center justify-between gap-2 pb-4 border-b border-slate-200">
+                      <span className="text-xs font-extrabold text-[#1D4ED8]">{sub.category}</span>
+                      {sub.current && (
+                        <span className="inline-flex items-center gap-1 text-[10px] font-bold bg-blue-50 text-[#1D4ED8] border border-blue-200 px-2.5 py-0.5 rounded-full">
+                          <CheckCircle2 className="w-3 h-3" /> This Website
+                        </span>
+                      )}
+                    </div>
+
+                    {/* Clean Centered Logo Box (No "Division of" text) */}
+                    <div className="my-5 h-16 flex items-center justify-center overflow-hidden">
+                      <img
+                        src={sub.logo}
+                        alt={sub.alt}
+                        className={`${sub.imgClass} object-contain mx-auto`}
+                      />
+                    </div>
+
+                    <p className="text-xs sm:text-sm text-slate-800 leading-relaxed">
+                      {sub.desc}
+                    </p>
+                  </div>
+
+                  <div className="mt-6 pt-4 border-t border-slate-200 flex items-center justify-between gap-2 text-xs font-bold">
+                    <span className="flex items-center gap-1.5 text-slate-900 truncate">
+                      <Globe className="w-3.5 h-3.5 text-[#1D4ED8] shrink-0" />
+                      <span className="truncate">{sub.domain}</span>
+                    </span>
+                    {sub.current ? (
+                      <span className="text-[#1D4ED8] shrink-0">Current Website</span>
+                    ) : (
+                      <a
+                        href={sub.url}
+                        target="_blank"
+                        rel="noreferrer"
+                        className="inline-flex items-center gap-1 text-[#1D4ED8] hover:text-[#0B1F3A] shrink-0"
+                      >
+                        Visit Website <ArrowUpRight className="w-3.5 h-3.5" />
+                      </a>
+                    )}
+                  </div>
+                </div>
+              ))}
+            </div>
+          </section>
+
+          {/* 4. How Square EduTrust Helps Students Succeed */}
+          <section className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 pb-20">
+            <div className="bg-white rounded-3xl p-6 sm:p-10 lg:p-12 border border-slate-200 shadow-xs">
+              <div className="flex flex-wrap items-center justify-between gap-4 pb-6 mb-8 border-b border-slate-200">
+                <div className="flex flex-wrap items-center gap-3">
+                  <img
+                    src="/logos/square-edutrust.png"
+                    alt="SQUARE EDUTRUST"
+                    className="h-10 w-auto object-contain"
+                  />
+                  <span className="text-xs font-bold text-[#1D4ED8] bg-blue-50 border border-blue-200 px-3 py-1 rounded-full">
+                    Global Education Division
+                  </span>
+                </div>
+                <span className="text-xs sm:text-sm font-extrabold text-[#0B1F3A]">
+                  www.squareedutrust.com
+                </span>
+              </div>
+
+              <div className="grid lg:grid-cols-12 gap-10 items-start">
+                <div className="lg:col-span-7 space-y-5">
+                  <h2 className="text-2xl sm:text-3xl font-extrabold text-[#0B1F3A] leading-tight">
+                    How Square EduTrust Helps Students Study in China
+                  </h2>
+                  <p className="text-sm sm:text-base text-slate-800 leading-relaxed">
+                    Square EduTrust is the education division of SQUARE MEDTECH. We guide college students and graduates who want to study in China—without confusing terms or hidden steps.
+                  </p>
+                  <p className="text-sm sm:text-base text-slate-800 leading-relaxed">
+                    Whether you want to start with a <strong className="text-[#0B1F3A]">6-month or 1-year Chinese Language Program</strong>, study <strong className="text-[#0B1F3A]">MBBS</strong>, or build a career in trending tech fields like <strong className="text-[#0B1F3A]">AI, Robotics, EV &amp; Green Energy, or Chip Design</strong>, we help you choose the right university and city for your budget.
+                  </p>
+                  <p className="text-sm sm:text-base text-slate-800 leading-relaxed">
+                    From checking your documents and applying for scholarships to visa prep and arriving safely on campus, our team stays with you at every step.
+                  </p>
+
+                  <div className="flex flex-wrap items-center gap-3 pt-4">
+                    <button
+                      onClick={() => navigateTo('programs')}
+                      className="bg-[#1D4ED8] hover:bg-[#1E40AF] text-white text-xs sm:text-sm font-semibold px-6 py-3 rounded-xl transition cursor-pointer inline-flex items-center gap-2"
+                    >
+                      Explore Programs <ArrowRight className="w-4 h-4" />
+                    </button>
+                    <button
+                      onClick={() => navigateTo('contact')}
+                      className="bg-[#0B1F3A] hover:bg-slate-800 text-white text-xs sm:text-sm font-semibold px-6 py-3 rounded-xl transition cursor-pointer"
+                    >
+                      Avail FREE Counselling
+                    </button>
+                  </div>
+                </div>
+
+                <div className="lg:col-span-5 space-y-4">
+                  {[
+                    {
+                      icon: ShieldCheck,
+                      title: 'Verified Universities Only',
+                      desc: 'We guide you to MOE-approved and recognized universities in top Chinese cities.'
+                    },
+                    {
+                      icon: Languages,
+                      title: 'Language & Future-Tech Tracks',
+                      desc: 'Easy options for Chinese Language, MBBS, AI, Robotics, EV, and Data Science.'
+                    },
+                    {
+                      icon: Award,
+                      title: 'Scholarship & Budget Help',
+                      desc: 'Honest advice to find tuition waivers and affordable cities that match your budget.'
+                    },
+                    {
+                      icon: Plane,
+                      title: 'Visa, Arrival & Campus Care',
+                      desc: 'Step-by-step help with your Admission Notice, JW202 form, visa, and settling in.'
+                    }
+                  ].map((item) => {
+                    const Icon = item.icon;
+                    return (
+                      <div
+                        key={item.title}
+                        className="flex items-start gap-4 p-4 rounded-2xl bg-slate-50 border border-slate-200"
+                      >
+                        <div className="w-10 h-10 rounded-xl bg-[#0B1F3A] text-white flex items-center justify-center shrink-0">
+                          <Icon className="w-5 h-5" />
+                        </div>
+                        <div>
+                          <h3 className="text-sm font-extrabold text-[#0B1F3A]">{item.title}</h3>
+                          <p className="text-xs text-slate-800 mt-1 leading-relaxed">{item.desc}</p>
+                        </div>
+                      </div>
+                    );
+                  })}
+                </div>
+              </div>
+            </div>
+          </section>
+        </main>
+      )}
+      {/* ==================== PAGE 4: CONTACT / FREE COUNSELLING ==================== */}
       {activePage === 'contact' && (
         <main className="flex-grow">
           <section className="bg-[#0B1F3A] text-white py-14">
@@ -767,10 +1429,10 @@ export default function App() {
                 FREE STUDENT COUNSELLING
               </span>
               <h1 className="text-3xl sm:text-4xl font-extrabold mt-2">
-                Book Your Free Academic Evaluation
+                Talk to Our Academic Advisor
               </h1>
               <p className="text-slate-300 mt-2 max-w-xl text-sm sm:text-base">
-                Get personalized university options, tuition fees, and scholarship eligibility within 24 hours.
+                Fill out this quick form and we will help you choose the right program, city, and scholarship options.
               </p>
             </div>
           </section>
@@ -786,13 +1448,13 @@ export default function App() {
                     </div>
                     <h3 className="text-2xl font-bold text-[#0B1F3A]">Request Received!</h3>
                     <p className="text-sm text-slate-600 max-w-md mx-auto">
-                      Thank you, <strong>{formData.fullName}</strong>. Our counselor will reach out to you on WhatsApp or Email shortly.
+                      Thank you, <strong>{formData.fullName}</strong>. Our advisor will reach out to you on WhatsApp or Email soon.
                     </p>
                     <button
                       onClick={() => setFormSubmitted(false)}
                       className="mt-2 px-6 py-2.5 rounded-full bg-[#1D4ED8] text-white text-sm font-semibold cursor-pointer"
                     >
-                      Send Another Inquiry
+                      Send Another Request
                     </button>
                   </div>
                 ) : (
@@ -813,22 +1475,6 @@ export default function App() {
                       </div>
                       <div>
                         <label className="block text-xs font-bold uppercase text-slate-700 mb-2">
-                          WhatsApp Number *
-                        </label>
-                        <input
-                          type="tel"
-                          required
-                          placeholder="+880 1XXX-XXXXXX"
-                          value={formData.whatsapp}
-                          onChange={(e) => setFormData({ ...formData, whatsapp: e.target.value })}
-                          className="w-full px-4 py-3 rounded-xl bg-slate-50 border border-slate-200 text-sm focus:outline-none focus:border-[#1D4ED8]"
-                        />
-                      </div>
-                    </div>
-
-                    <div className="grid sm:grid-cols-2 gap-5">
-                      <div>
-                        <label className="block text-xs font-bold uppercase text-slate-700 mb-2">
                           Email Address *
                         </label>
                         <input
@@ -840,6 +1486,31 @@ export default function App() {
                           className="w-full px-4 py-3 rounded-xl bg-slate-50 border border-slate-200 text-sm focus:outline-none focus:border-[#1D4ED8]"
                         />
                       </div>
+                    </div>
+
+                    <div className="grid sm:grid-cols-2 gap-5">
+                      <div>
+                        <label className="block text-xs font-bold uppercase text-slate-700 mb-2">
+                          Phone Number *
+                        </label>
+                        <div className="flex gap-2">
+                          <input
+                            type="text"
+                            value={formData.countryCode}
+                            onChange={(e) => setFormData({ ...formData, countryCode: e.target.value })}
+                            className="w-20 px-3 py-3 rounded-xl bg-slate-50 border border-slate-200 text-sm focus:outline-none focus:border-[#1D4ED8]"
+                          />
+                          <input
+                            type="tel"
+                            required
+                            placeholder="Phone number"
+                            value={formData.phone}
+                            onChange={(e) => setFormData({ ...formData, phone: e.target.value })}
+                            className="flex-1 px-4 py-3 rounded-xl bg-slate-50 border border-slate-200 text-sm focus:outline-none focus:border-[#1D4ED8]"
+                          />
+                        </div>
+                      </div>
+
                       <div>
                         <label className="block text-xs font-bold uppercase text-slate-700 mb-2">
                           Program of Interest *
@@ -849,22 +1520,37 @@ export default function App() {
                           onChange={(e) => setFormData({ ...formData, targetProgram: e.target.value })}
                           className="w-full px-4 py-3 rounded-xl bg-slate-50 border border-slate-200 text-sm focus:outline-none focus:border-[#1D4ED8]"
                         >
+                          <option>AI, Robotics & Smart Engineering</option>
+                          <option>Chinese Language Program</option>
                           <option>MBBS (English Medium)</option>
-                          <option>BDS / Nursing Science</option>
+                          <option>Semiconductors & Microelectronics</option>
+                          <option>New Energy & EV Engineering</option>
+                          <option>Data Science & Cybersecurity</option>
                           <option>Biomedical Engineering / Medical AI</option>
                           <option>Master’s (MD / MS / MPH) or PhD</option>
-                          <option>Clinical Hospital Observership</option>
                         </select>
                       </div>
                     </div>
 
                     <div>
                       <label className="block text-xs font-bold uppercase text-slate-700 mb-2">
-                        Your GPA / Message
+                        Preferred City in China
+                      </label>
+                      <input
+                        type="text"
+                        value={formData.preferredCity}
+                        onChange={(e) => setFormData({ ...formData, preferredCity: e.target.value })}
+                        className="w-full px-4 py-3 rounded-xl bg-slate-50 border border-slate-200 text-sm focus:outline-none focus:border-[#1D4ED8]"
+                      />
+                    </div>
+
+                    <div>
+                      <label className="block text-xs font-bold uppercase text-slate-700 mb-2">
+                        Your Questions or Current Study Level
                       </label>
                       <textarea
                         rows={3}
-                        placeholder="Share your SSC/HSC GPA or any questions..."
+                        placeholder="Share your latest exam result or ask anything..."
                         value={formData.message}
                         onChange={(e) => setFormData({ ...formData, message: e.target.value })}
                         className="w-full px-4 py-3 rounded-xl bg-slate-50 border border-slate-200 text-sm focus:outline-none focus:border-[#1D4ED8]"
@@ -875,42 +1561,37 @@ export default function App() {
                       type="submit"
                       className="inline-flex items-center gap-2 bg-[#1D4ED8] hover:bg-[#1E40AF] text-white font-semibold px-8 py-3.5 rounded-full transition cursor-pointer"
                     >
-                      <Send className="w-4 h-4" /> Submit Free Evaluation
+                      <Send className="w-4 h-4" /> Request Free Counselling
                     </button>
                   </form>
                 )}
               </div>
 
-              {/* Right Offices */}
-              <div className="lg:col-span-5 space-y-5">
-                <div className="bg-[#F8FAFC] rounded-2xl p-6 border border-slate-200">
-                  <span className="text-[11px] font-bold uppercase tracking-wider text-[#1D4ED8]">
-                    DHAKA REGIONAL OFFICE
-                  </span>
-                  <h3 className="text-lg font-bold text-[#0B1F3A] mt-1">Bangladesh Counseling Hub</h3>
-                  <p className="text-sm text-slate-600 mt-2 flex items-start gap-2.5">
-                    <MapPin className="w-4 h-4 text-[#1D4ED8] shrink-0 mt-1" />
-                    Room No: 4, Level 11, Medona Tower, 28 Mohakhali C/A, Dhaka-1213
-                  </p>
-                </div>
-
-                <div className="bg-[#0B1F3A] text-white rounded-2xl p-6">
+              {/* Right: Direct China Inquiry Only */}
+              <div className="lg:col-span-5">
+                <div className="bg-[#0B1F3A] text-white rounded-2xl p-8">
                   <span className="text-[11px] font-bold uppercase tracking-wider text-blue-400">
-                    CHINA HEADQUARTERS
+                    DIRECT INQUIRY
                   </span>
-                  <h3 className="text-lg font-bold mt-1">Shenzhen University Desk</h3>
-                  <div className="space-y-2.5 mt-3 text-sm text-slate-300">
-                    <p className="flex items-start gap-2.5">
-                      <MapPin className="w-4 h-4 text-blue-400 shrink-0 mt-1" />
-                      436, Building D, No. 48 Gaofu Center, Bao’an District, Shenzhen, China (518000)
-                    </p>
-                    <p className="flex items-center gap-2.5">
+                  <h3 className="text-xl font-bold mt-1">Global Admissions Desk</h3>
+                  <div className="space-y-4 mt-5 text-sm text-slate-300">
+                    <a
+                      href="tel:+8619512736464"
+                      className="flex items-center gap-3 hover:text-white transition"
+                    >
                       <Phone className="w-4 h-4 text-blue-400 shrink-0" />
-                      +86 198 1197 6744
-                    </p>
-                    <p className="flex items-center gap-2.5">
+                      (+86) 195 1273 6464
+                    </a>
+                    <a
+                      href="mailto:info@squaremedtech.com"
+                      className="flex items-center gap-3 hover:text-white transition"
+                    >
                       <Mail className="w-4 h-4 text-blue-400 shrink-0" />
-                      edutrust@squaremedtech.com
+                      info@squaremedtech.com
+                    </a>
+                    <p className="flex items-start gap-3">
+                      <MapPin className="w-4 h-4 text-blue-400 shrink-0 mt-1" />
+                      436, Building D, No. 48 Gaofu Center, Gonghe Industrial Road, Bao’an, Shenzhen, Guangdong, China (ZIP: 518000).
                     </p>
                   </div>
                 </div>
@@ -921,26 +1602,102 @@ export default function App() {
       )}
 
       {/* ==================== FOOTER ==================== */}
-      <footer className="bg-[#0B1F3A] text-slate-300 border-t border-slate-800">
-        <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-12">
-          <div className="flex flex-col md:flex-row items-start md:items-center justify-between gap-8 pb-8 border-b border-slate-800">
-            <EduTrustLogo light />
-            <div className="flex flex-wrap gap-6 text-sm">
-              <button onClick={() => navigateTo('home')} className="hover:text-white cursor-pointer">
-                Home
-              </button>
-              <button onClick={() => navigateTo('about')} className="hover:text-white cursor-pointer">
-                Programs & About
-              </button>
-              <button onClick={() => navigateTo('contact')} className="hover:text-white cursor-pointer">
-                Free Counselling
-              </button>
+      <footer className="bg-[#071324] text-slate-300 border-t border-slate-800/80">
+        <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-14">
+          <div className="grid md:grid-cols-2 lg:grid-cols-12 gap-10">
+            {/* Column 1: Brand & Parent Holding */}
+            <div className="lg:col-span-4 space-y-5">
+              <EduTrustLogo light />
+              <p className="text-sm text-slate-300/90 leading-relaxed max-w-sm">
+                Global academic and education pathway division helping students join Chinese Language, MBBS, Engineering, AI, and Postgraduate programs worldwide.
+              </p>
+              <div className="pt-4 border-t border-slate-800">
+                <div className="text-[11px] font-bold uppercase tracking-wider text-blue-400">
+                  PARENT HOLDING COMPANY
+                </div>
+                <div className="text-xs sm:text-sm font-extrabold text-white mt-1 tracking-wide">
+                  SQUARE MEDICAL TECHNOLOGY (SHENZHEN) CO., LTD
+                </div>
+              </div>
+            </div>
+
+            {/* Column 2: Global Offices & Direct Inquiry */}
+            <div className="lg:col-span-4 space-y-4">
+              <h4 className="text-white font-extrabold text-xs sm:text-sm uppercase tracking-wider">
+                GLOBAL OFFICES & DIRECT INQUIRY
+              </h4>
+              <div className="space-y-3.5 text-sm text-slate-300">
+                <a
+                  href="tel:+8619512736464"
+                  className="flex items-center gap-3 hover:text-white transition"
+                >
+                  <Phone className="w-4 h-4 text-sky-400 shrink-0" />
+                  <span>(+86) 195 1273 6464</span>
+                </a>
+                <a
+                  href="mailto:info@squaremedtech.com"
+                  className="flex items-center gap-3 hover:text-white transition"
+                >
+                  <Mail className="w-4 h-4 text-sky-400 shrink-0" />
+                  <span>info@squaremedtech.com</span>
+                </a>
+                <div className="flex items-start gap-3">
+                  <MapPin className="w-4 h-4 text-sky-400 shrink-0 mt-1" />
+                  <span>
+                    <strong className="text-white">China Headquarters:</strong> 436, Building D, No. 48 Gaofu Center, Gonghe Industrial Road, Bao'an, Shenzhen, Guangdong, China (ZIP: 518000).
+                  </span>
+                </div>
+                <div className="flex items-start gap-3">
+                  <MapPin className="w-4 h-4 text-sky-400 shrink-0 mt-1" />
+                  <span>
+                    <strong className="text-white">Dhaka Office:</strong> Room No: 4, Level 11, Medona Tower, 28 Mohakhali C/A, Dhaka 1213, Bangladesh.
+                  </span>
+                </div>
+              </div>
+            </div>
+
+            {/* Column 3: Official Websites */}
+            <div className="lg:col-span-4 space-y-4">
+              <h4 className="text-white font-extrabold text-xs sm:text-sm uppercase tracking-wider">
+                OFFICIAL WEBSITES
+              </h4>
+              <ul className="space-y-3 text-sm">
+                {officialWebsites.map((site) => (
+                  <li key={site.label}>
+                    <a
+                      href={site.url}
+                      target="_blank"
+                      rel="noreferrer"
+                      className="flex items-center justify-between gap-3 text-slate-200 hover:text-white transition group"
+                    >
+                      <span className="flex items-center gap-2.5">
+                        <Globe className="w-4 h-4 text-sky-400 shrink-0" />
+                        <span>{site.label}</span>
+                      </span>
+                      {site.current ? (
+                        <span className="text-[11px] font-bold bg-[#2563EB] text-white px-2.5 py-0.5 rounded-md">
+                          This Website
+                        </span>
+                      ) : (
+                        <ArrowUpRight className="w-3.5 h-3.5 text-slate-500 group-hover:text-white transition" />
+                      )}
+                    </a>
+                  </li>
+                ))}
+              </ul>
             </div>
           </div>
 
-          <div className="pt-6 flex flex-col sm:flex-row items-center justify-between gap-4 text-xs text-slate-400">
-            <div>© {new Date().getFullYear()} Square EduTrust • Division 05 of Square MedTech.</div>
-            <div>www.squareedutrust.com • Shenzhen & Dhaka</div>
+          <div className="mt-12 pt-6 border-t border-slate-800/80 flex flex-col sm:flex-row items-center justify-between gap-4 text-xs text-slate-400">
+            <div>© {new Date().getFullYear()} Square EduTrust • Square Medical Technology (Shenzhen) Co., Ltd. All Rights Reserved.</div>
+            <a
+              href="https://wa.me/8619512736464"
+              target="_blank"
+              rel="noreferrer"
+              className="text-sky-400 hover:text-sky-300 font-semibold transition"
+            >
+              Direct WhatsApp Support (+86 195 1273 6464)
+            </a>
           </div>
         </div>
       </footer>

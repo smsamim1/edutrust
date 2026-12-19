@@ -7,3 +7,16 @@
     color: #0F172A;
   }
 }
+@keyframes stepProgress {
+  from {
+    transform: scaleX(0);
+  }
+  to {
+    transform: scaleX(1);
+  }
+}
+
+.animate-step-progress {
+  transform-origin: left;
+  animation: stepProgress 3.5s linear forwards;
+}
